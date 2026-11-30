@@ -258,8 +258,8 @@ function printProgress(event) {
       console.log(`[${now}] ✗ 失败: ${event.file} - ${event.message}`);
       break;
     case 'dry-run':
-      console.log(`[${now}] [预览模式] ${event.file}`);
-      console.log(`          -> ${event.title}`);
+      console.log(`[${now}] [预览模式] ${event.title}`);
+      console.log(`          源文件: ${event.file}`);
       console.log(`          已存在: ${event.exists}`);
       console.log(`          操作: ${event.action}`);
       console.log(`          内容长度: ${event.contentLength}`);
