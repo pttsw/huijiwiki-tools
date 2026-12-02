@@ -24,6 +24,7 @@ function parseArgs(args) {
     concurrency: null,
     extensions: null,
     file: null,
+    positionals: [],
     updateOnly: false,
     help: false
   };
@@ -101,6 +102,12 @@ function parseArgs(args) {
       case '--help':
         options.help = true;
         break;
+      default:
+        // 收集未被消费的位置参数（如未加引号导致被 shell 按空格拆散的文件夹名片段）
+        if (!arg.startsWith('-')) {
+          options.positionals.push(arg);
+        }
+        break;
     }
   }
 
@@ -117,6 +124,74 @@ function validateInputMode(options) {
   }
 }
 
+function isExistingDirectory(targetPath) {
+  return fs.existsSync(targetPath) && fs.statSync(targetPath).isDirectory();
+}
+
+/**
+ * 在根路径下查找与请求最相近的文件夹，用于错误提示。
+ */
+function findSimilarFolders(rootPath, requested) {
+  const requestedKey = requested.replace(/\\/g, '/').toLowerCase();
+  const lastSegment = requestedKey.split('/').filter(Boolean).pop() || '';
+  const matches = [];
+
+  function walk(dir, rel) {
+    let entries;
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch (error) {
+      return;
+    }
+    for (const entry of entries) {
+      if (!entry.isDirectory()) {
+        continue;
+      }
+      const childRel = rel ? `${rel}/${entry.name}` : entry.name;
+      const childKey = childRel.toLowerCase();
+      if ((lastSegment && childKey.includes(lastSegment)) || childKey.startsWith(requestedKey)) {
+        matches.push(childRel);
+      }
+      walk(path.join(dir, entry.name), childRel);
+    }
+  }
+
+  walk(rootPath, '');
+
+  return matches.sort((a, b) => a.split('/').length - b.split('/').length).slice(0, 6);
+}
+
+/**
+ * 解析 --file 指定的文件夹：
+ *  1. 精确匹配；
+ *  2. 未匹配时，尝试把 shell 按空格拆散的后续参数拼接还原（如 `扩展\Dungeon` + `Master's Guide (2024)`）；
+ *  3. 仍失败则抛出带相近文件夹和建议的错误信息。
+ * 返回能正确匹配的文件夹相对路径（已写回 options.file，保证 filterFolder 过滤准确）。
+ */
+function resolveRequestedFolder(rootPath, requested, positionals) {
+  if (isExistingDirectory(path.join(rootPath, requested))) {
+    return requested;
+  }
+
+  if (positionals.length > 0) {
+    const joined = [requested, ...positionals].join(' ');
+    if (isExistingDirectory(path.join(rootPath, joined))) {
+      console.log(`[提示] 未直接找到文件夹 "${requested}"，已将后续参数拼接还原为 "${joined}"。`);
+      console.log(`  建议：文件夹名含空格或特殊字符时，请使用引号括起整个路径，如 --file "${joined}"`);
+      return joined;
+    }
+  }
+
+  const similar = findSimilarFolders(rootPath, requested);
+  let message = `文件夹 "${requested}" 在根路径 "${rootPath}" 中不存在。`;
+  if (similar.length > 0) {
+    message += `\n  相近的文件夹: ${similar.map(name => `"${name}"`).join(', ')}`;
+  }
+  message += `\n  提示：若文件夹名包含空格（如 "Dungeon Master's Guide (2024)"），shell 会将其拆成多个参数；`;
+  message += `\n        请用引号括起完整路径，例如 --file "扩展\\Dungeon Master's Guide (2024)"`;
+  throw new Error(message);
+}
+
 function resolveSourcePath(options, config) {
   if (options.source) {
     return options.source;
@@ -129,15 +204,7 @@ function resolveSourcePath(options, config) {
       throw new Error(`根路径未配置或不存在。无法使用 --file 参数。`);
     }
     
-    const targetFolderPath = path.join(rootPath, options.file);
-    if (!fs.existsSync(targetFolderPath)) {
-      throw new Error(`文件夹 "${options.file}" 在根路径 "${rootPath}" 中不存在。`);
-    }
-    
-    if (!fs.statSync(targetFolderPath).isDirectory()) {
-      throw new Error(`"${options.file}" 不是一个目录。`);
-    }
-    
+    options.file = resolveRequestedFolder(rootPath, options.file, options.positionals || []);
     return rootPath;
   }
   
