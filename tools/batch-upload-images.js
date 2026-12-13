@@ -150,8 +150,8 @@ function loadUpdateImages(options) {
     ? jsonData.files.filter(s => typeof s === 'string' && s.trim())
     : [];
 
-  if (folders.length === 0 && files.length === 0) {
-    throw new Error(`[update-only 模式] ${replaceFilePath} 中的 folders 与 files 均为空`);
+  if (!Array.isArray(jsonData.folders) && !Array.isArray(jsonData.files)) {
+    throw new Error(`[update-only 模式] ${replaceFilePath} 缺少 folders 或 files 数组`);
   }
 
   // 解析图片根目录（与普通模式相同的 homebrew-img 特殊处理）

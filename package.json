@@ -16,11 +16,13 @@
     "get:page:dry-run": "node tools/batch-upload-pages.js --config ./config/upload.config.page.json --dry-run",
     "get:page:update": "node tools/batch-upload-pages.js --config ./config/upload.config.page.json --update-only",
     "get:page:update:dry-run": "node tools/batch-upload-pages.js --config ./config/upload.config.page.json --update-only --dry-run",
+    "get:json:delete-homebrew": "node tools/batch-upload-pages.js --delete-homebrew",
     "get:json": "node tools/batch-upload-pages.js --config ./config/upload.config.output.json",
     "get:json:dry-run": "node tools/batch-upload-pages.js --config ./config/upload.config.output.json --dry-run",
     "get:json:update": "node tools/batch-upload-pages.js --config ./config/upload.config.output.json --update-only",
     "get:json:update:dry-run": "node tools/batch-upload-pages.js --config ./config/upload.config.output.json --update-only --dry-run",
-    "test": "node --test"
+    "test": "node --test",
+    "get:img": "node tools/get-images.js"
   },
   "dependencies": {
     "huijiwiki-api": "^0.8.4"

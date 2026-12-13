@@ -250,6 +250,7 @@ function printHelp() {
   node tools/batch-upload-pages.js [选项]
 
 选项:
+  --delete-homebrew         仅预演 get:json 纯自制 Data 页清理，追加 --execute 后交互确认
   -s, --source <目录>        目录文件模式输入目录
   -m, --manifest <文件>      JSON清单模式输入文件
   -c, --config <文件>        配置文件路径（默认: ./config/upload.config.json）
@@ -787,7 +788,59 @@ function loadItemsForNewTask(options, config) {
   };
 }
 
+async function cleanup(argv) {
+  const folderIndex = argv.findIndex(a => a === '--file' || a === '-f');
+  let folder = null;
+  if (folderIndex >= 0) {
+    folder = argv[folderIndex + 1];
+    if (!folder || folder.startsWith('-')) throw new Error('请提供明确的一级目录名。');
+    argv.splice(folderIndex, 2);
+  }
+  const allowed = new Set(['--dry-run', '--execute']);
+  if (argv.some(a => !allowed.has(a)) || (argv.includes('--execute') && argv.includes('--dry-run'))) {
+    throw new Error('清理模式可用 --file 限定目录，只接受 --dry-run 或 --execute，不能混用。');
+  }
+  const config = loadConfig(path.resolve(__dirname, '../config/upload.config.output.json'));
+  const { scan, writePreview, runDeletion } = require('../lib/resource-cleanup');
+  const plan = scan(config, count => console.log('已扫描 ' + count + ' 个 JSON'), folder);
+  console.log('选取范围：' + (folder || '全部 JSON 目录'));
+  const base = writePreview(plan);
+  console.log('站点：' + plan.site + '，目录：' + plan.root);
+  console.log('文件统计：', plan.counts);
+  console.log('纯玩家自制候选 ' + plan.entries.length + ' 页，异常或冲突 ' + plan.skipped.length + ' 个。');
+  console.log('清单：' + base + '.tsv');
+  if (!argv.includes('--execute') || !plan.entries.length) {
+    console.log('仅本地预演，未登录、未删除。');
+    return;
+  }
+  if (!process.stdin.isTTY || !process.stdout.isTTY) throw new Error('必须在交互终端内确认删除。');
+  const { createInterface } = require('node:readline/promises');
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  const phrase = '删除 ' + plan.site + ' ' + plan.entries.length + ' ' + plan.hash;
+  let answer;
+  try {
+    answer = await rl.question('请先核对清单。仅删除线上核验通过的自制 Data 页。输入「' + phrase + '」继续：');
+  } finally { rl.close(); }
+  if (answer.trim() !== phrase) throw new Error('未确认，已取消。');
+  const HuijiWiki = requireHuijiWiki();
+  const wiki = new HuijiWiki(config.wiki.prefix, config.wiki.authKey);
+  const loggedIn = await loginWithDiagnostics(wiki, config.auth.username, config.auth.password);
+  if (!loggedIn) throw new Error('登录失败，未执行删除。');
+  const log = base + '-' + Date.now() + '.log';
+  console.log('执行记录：' + log);
+  const result = await runDeletion(wiki, plan, line => fs.appendFileSync(log, line + '\n'));
+  console.log('处理完成：', result);
+}
+
 async function main() {
+  const argv = process.argv.slice(2);
+  if (argv.includes('--delete-homebrew')) {
+    if (argv[0] === '--config' && argv[1] === './config/upload.config.output.json') argv.splice(0, 2);
+    return cleanup(argv.filter(arg => arg !== '--delete-homebrew'));
+  }
+  if (argv.some(arg => arg.startsWith('--delete') || arg === '--execute')) {
+    throw new Error('未识别的清理参数，已阻止进入上传流程。');
+  }
   const options = parseArgs(process.argv.slice(2));
 
   if (options.help) {
