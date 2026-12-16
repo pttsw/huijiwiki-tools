@@ -22,9 +22,14 @@
     "get:json:update": "node tools/batch-upload-pages.js --config ./config/upload.config.output.json --update-only",
     "get:json:update:dry-run": "node tools/batch-upload-pages.js --config ./config/upload.config.output.json --update-only --dry-run",
     "test": "node --test",
-    "get:img": "node tools/get-images.js"
+    "get:img": "node tools/get-images.js",
+    "terms": "node tools/generate-terminology.js",
+    "terms:dry-run": "node tools/upload-terms.js --dry-run",
+    "terms:upload": "node tools/upload-terms.js --publish",
+    "terms:preview": "node tools/upload-terms.js --preview"
   },
   "dependencies": {
+    "exceljs": "^4.4.0",
     "huijiwiki-api": "^0.8.4"
   },
   "notes": {

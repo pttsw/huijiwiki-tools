@@ -301,3 +301,30 @@ images/
 | `#`, `?`, `<`, `>`, `\|`, `"`, `\` | 转换为 `_` |
 | 空格 | 保留 |
 | 单引号 `'` | 保留 |
+
+## 同步图片仓库
+
+安装 Git 后，在项目根目录运行以下任一命令。
+
+```bash
+npm run get:img                    # 同步两个仓库
+npm run get:img -- 5etools-img      # 只同步 5etools-img
+npm run get:img -- homebrew-img     # 只同步 homebrew-img
+```
+
+首次下载会在 `images/` 下的 `.partial` 临时目录分批保存数据，中断后重新
+运行同一条命令即可继续。下载完成后目录为 `images/5etools-img` 和
+`images/homebrew-img`，以后只获取新提交并快进更新。仓库有本地修改或分支
+分叉时会停止。
+
+每次成功后覆盖 `images/img-replace.json`。首次列出全部支持的图片，之后
+只列本次所选仓库新增、修改或改名后的图片。自制资源只取 `homebrew-img/
+img/` 下的图片。删除的图片不会触发维基删除。清单中的 `commits` 保存各仓
+库的同步位置，删除清单将导致下次重新列出全部图片。
+
+需要上传时，请在下次同步覆盖清单前运行以下命令。同步本身不会上传。
+
+```bash
+npm run upload:update -- -s ./images --dry-run
+npm run upload:update -- -s ./images
+```

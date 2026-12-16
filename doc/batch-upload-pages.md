@@ -283,3 +283,29 @@ node tools/batch-upload-pages.js --retry-failed ./page-upload-progress.json
 [2026-05-15T15:00:00.000Z] SUCCESS 法术:火球术 -> dnd5e
 [2026-05-15T15:00:01.000Z] FAILED  法术:失效页 (invalid title)
 ```
+
+## 删除误上传的纯玩家自制 JSON 页
+
+在工具根目录执行。默认只扫描 get:json 配置对应的本地 JSON，未登录也可以
+预演。
+
+```powershell
+npm run get:json:delete-homebrew
+npm run get:json:delete-homebrew -- --file variantrule
+```
+
+清单位于 logs/delete-homebrew-<摘要>.tsv。第二条仅选取 variantrule 一
+级目录。按原上传规则计算 Data: 标题，仅选顶层 ishomebrew 为布尔值 true
+且 ispartnered 缺省或为 false 的资源。嵌套引用、合作方、标题碰撞和普通
+Wiki 正文不在删除范围内。清单里的候选数量不代表线上实际存在的数量。
+
+需要实际执行时，在同一预演命令后追加 --execute（全量命令须使用 npm 参数
+分隔符，即 npm run get:json:delete-homebrew -- --execute）。先核对站
+点、数量和清单，再在交互终端输入提示的完整确认词。--dry-run 不能与
+--execute 混用。清理与上传不应同时运行。
+
+每页复核机器人、管理员身份和 delete 权限，按最新版本内容复核自制标记和资
+源标识。缺页、合作方和不一致的页面跳过。异常即停止，逐条记录到 logs 下独
+立的 .log 文件，不修改上传进度、映射正文和本地 JSON。删除不会自动回滚。
+中断后先查看日志，重新预演并确认后可以再次运行，已不存在的页面会跳过。后
+续若重新上传原始输出，仍会上传自制资源。
