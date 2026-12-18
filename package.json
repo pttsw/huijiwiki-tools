@@ -7,6 +7,7 @@
   "type": "commonjs",
   "main": "index.js",
   "scripts": {
+    "clean:adventures": "node tools/clean-adventure-titles.js",
     "upload": "node tools/batch-upload-images.js",
     "upload:dry-run": "node tools/batch-upload-images.js --dry-run",
     "upload:update": "node tools/batch-upload-images.js --update-only",

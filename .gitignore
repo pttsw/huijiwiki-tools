@@ -148,6 +148,7 @@ config/upload.auth.json
 .ace-tool/
 /test/*
 !/test/resource-cleanup.test.js
+!/test/adventure-cleanup.test.js
 !/test/get-images.test.js
 
 # 忽略上传相关的敏感配置和临时输出文件
